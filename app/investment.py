@@ -159,7 +159,7 @@ def render_risk_assessment(risk_data: dict):
 def main():
     """Main investment analysis application."""
     st.set_page_config(page_title="Investment Risk Analysis", layout="wide")
-    st.title("🎯 Real Estate Investment Risk Analyzer")
+    st.title("Alloy Tower Estate Investment Risk Analyzer")
     st.caption("Predict future value and market time to assess investment risk")
     
     # Load data for reference
@@ -179,7 +179,7 @@ def main():
         st.stop()
     
     # Input Section
-    st.header("📝 Property Details")
+    st.header(" Property Details")
     st.write("Enter the property characteristics to analyze investment risk:")
     
     col1, col2, col3 = st.columns(3)
@@ -316,21 +316,21 @@ def main():
             
             # Display results
             st.divider()
-            st.header("📊 Investment Analysis Results")
+            st.header("Investment Analysis Results")
             
             # Show listing date info
             day_names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
             month_names = ['', 'January', 'February', 'March', 'April', 'May', 'June', 
                           'July', 'August', 'September', 'October', 'November', 'December']
             
-            st.info(f"📅 **Analysis for listing on:** {day_names[listed_dayofweek]}, "
+            st.info(f" **Analysis for listing on:** {day_names[listed_dayofweek]}, "
                    f"{month_names[listed_month]} {listing_dt.day}, {listed_year}")
             
             render_risk_assessment(risk_data)
             
             # Additional insights
             st.divider()
-            st.subheader("💡 Key Insights")
+            st.subheader(" Key Insights")
             
             insights = []
             

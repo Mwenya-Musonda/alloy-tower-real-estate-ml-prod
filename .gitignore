@@ -36,20 +36,28 @@ env/
 # Jupyter Notebook
 .ipynb_checkpoints
 
-# Data
+# Data (ignore by default)
 *.csv
 *.xlsx
 *.xls
+
+
+!ml/data/*.csv
+
+
 !requirements.txt
+
 
 # Models (large files)
 models/*.joblib
 models/*.pkl
-models/*.h5
 
-# Reports
+# Reports (ignore by default)
 reports/*.csv
 reports/*.html
+
+# Allow the key report output used by the app
+!reports/dom_risk_scoring_output.csv
 
 # OS
 .DS_Store

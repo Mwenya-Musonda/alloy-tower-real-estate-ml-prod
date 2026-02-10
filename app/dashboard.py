@@ -137,23 +137,23 @@ def render_geographic_heatmap(df):
             layers=[layer],
             initial_view_state=view_state,
             tooltip={
-                "html": f"""
-                <div style='background-color: rgba(0, 0, 0, 0.9); 
-                            color: white; 
-                            padding: 12px; 
-                            border-radius: 8px;
-                            font-family: Arial, sans-serif;
-                            box-shadow: 0 4px 6px rgba(0,0,0,0.3);'>
-                    <div style='font-size: 14px; font-weight: bold; margin-bottom: 8px; border-bottom: 1px solid #666; padding-bottom: 4px;'>
-                        Property Details
-                    </div>
-                    <div style='font-size: 12px; line-height: 1.6;'>
-                        <div><strong>Price:</strong> ${price:,.0f}</div>
-                        <div><strong>Days on Market:</strong> {dom:.0f} days</div>
-                        <div><strong>Risk Score:</strong> {risk_score:.0f}/100</div>
-                    </div>
-                </div>
-                """,
+              "html": """
+<div style='background-color: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: Arial, sans-serif;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);'>
+    <div style='font-size: 14px; font-weight: bold; margin-bottom: 8px; border-bottom: 1px solid #666; padding-bottom: 4px;'>
+        Property Details
+    </div>
+    <div style='font-size: 12px; line-height: 1.6;'>
+        <div><strong>Price:</strong> ${price}</div>
+        <div><strong>Days on Market:</strong> {dom} days</div>
+        <div><strong>Risk Score:</strong> {risk_score}/100</div>
+    </div>
+</div>
+""",
                 "style": {
                     "backgroundColor": "transparent",
                     "color": "white",
@@ -184,10 +184,10 @@ def render_geographic_heatmap(df):
 def render_advanced_charts(df):
     """Render advanced analytical charts."""
     tab1, tab2, tab3, tab4 = st.tabs([
-        "📊 Distributions", 
-        "🔗 Correlations", 
-        "📈 Price Analysis",
-        "🏘️ Market Segments"
+        " Distributions", 
+        " Correlations", 
+        " Price Analysis",
+        " Market Segments"
     ])
     
     with tab1:
@@ -217,7 +217,7 @@ def render_advanced_charts(df):
 
 def render_risk_section(filtered_df, filters):
     """Render the risk analysis section with filtered data."""
-    st.subheader("⚠️ High-Risk Listings Analysis")
+    st.subheader(" High-Risk Listings Analysis")
     
     risk_out = load_risk_output()
     
@@ -279,7 +279,7 @@ def render_risk_section(filtered_df, filters):
 def main():
     """Main dashboard application."""
     st.set_page_config(page_title="Market Dashboard", layout="wide")
-    st.title("📊 Real Estate Market Dashboard")
+    st.title("Alloy tower Estate Market Dashboard")
     st.caption("Comprehensive market analysis with advanced visualizations")
     
     # Load data
@@ -305,7 +305,7 @@ def main():
     
     # Show filter impact
     if len(filtered) < len(df):
-        st.info(f"📊 Showing {len(filtered):,} of {len(df):,} properties (filters applied)")
+        st.info(f" Showing {len(filtered):,} of {len(df):,} properties (filters applied)")
     
     # Render KPIs
     render_kpis(filtered)

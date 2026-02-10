@@ -135,7 +135,7 @@ print(f"Categorical columns: {cat_cols}\n")
 preprocessor = ColumnTransformer(
     transformers=[
         ("num", StandardScaler(), num_cols),
-        ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols)
+        ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols)
     ]
 )
 
@@ -153,8 +153,8 @@ print("=" * 80)
 
 # Define models to test (with reasonable default parameters)
 models_to_test = {
-    "ExtraTrees": ExtraTreesRegressor(n_estimators=200, random_state=42, n_jobs=-1),
-    "RandomForest": RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1),
+    "ExtraTrees": ExtraTreesRegressor(n_estimators=200, random_state=42, n_jobs=1),
+    "RandomForest": RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=1),
     "GradientBoosting": GradientBoostingRegressor(n_estimators=200, random_state=42),
     "HistGradientBoosting": HistGradientBoostingRegressor(max_iter=200, random_state=42),
     "AdaBoost": AdaBoostRegressor(n_estimators=100, random_state=42),
@@ -162,7 +162,7 @@ models_to_test = {
     "Ridge": Ridge(alpha=1.0),
     "Lasso": Lasso(alpha=1.0),
     "ElasticNet": ElasticNet(alpha=1.0, random_state=42),
-    "KNeighbors": KNeighborsRegressor(n_neighbors=5, n_jobs=-1)
+    "KNeighbors": KNeighborsRegressor(n_neighbors=5, n_jobs=1)
 }
 
 results = []
@@ -291,7 +291,7 @@ if best_algo in param_grids:
     
     # Create base model
     if best_algo in ["ExtraTrees", "RandomForest"]:
-        base_model = model_class(random_state=42, n_jobs=-1)
+        base_model = model_class(random_state=42, n_jobs=1)
     elif best_algo == "GradientBoosting":
         base_model = model_class(random_state=42)
     elif best_algo == "HistGradientBoosting":
@@ -299,7 +299,7 @@ if best_algo in param_grids:
     elif best_algo == "AdaBoost":
         base_model = model_class(random_state=42)
     elif best_algo == "KNeighbors":
-        base_model = model_class(n_jobs=-1)
+        base_model = model_class(n_jobs=1)
     else:
         base_model = model_class(random_state=42) if 'random_state' in model_class().get_params() else model_class()
     
@@ -316,7 +316,7 @@ if best_algo in param_grids:
         n_iter=20,  # Number of parameter settings sampled
         cv=3,  # 3-fold cross-validation
         scoring='neg_mean_absolute_error',
-        n_jobs=-1,
+        n_jobs=1,
         random_state=42,
         verbose=1
     )
@@ -377,7 +377,7 @@ for algo_name in top_algorithms:
     
     # Create new instance with same params
     if algo_name in ["ExtraTrees", "RandomForest"]:
-        model = model_class(n_estimators=200, random_state=42, n_jobs=-1)
+        model = model_class(n_estimators=200, random_state=42, n_jobs=1)
     elif algo_name == "GradientBoosting":
         model = model_class(n_estimators=200, random_state=42)
     elif algo_name == "HistGradientBoosting":
@@ -385,7 +385,7 @@ for algo_name in top_algorithms:
     elif algo_name == "AdaBoost":
         model = model_class(n_estimators=100, random_state=42)
     elif algo_name == "KNeighbors":
-        model = model_class(n_neighbors=5, n_jobs=-1)
+        model = model_class(n_neighbors=5, n_jobs=1)
     else:
         model = model_class(random_state=42) if 'random_state' in model_class().get_params() else model_class()
     
@@ -439,7 +439,7 @@ if best_price_algo in param_grids:
     
     # Create base model
     if best_price_algo in ["ExtraTrees", "RandomForest"]:
-        base_model = model_class(random_state=42, n_jobs=-1)
+        base_model = model_class(random_state=42, n_jobs=1)
     elif best_price_algo == "GradientBoosting":
         base_model = model_class(random_state=42)
     elif best_price_algo == "HistGradientBoosting":
@@ -447,7 +447,7 @@ if best_price_algo in param_grids:
     elif best_price_algo == "AdaBoost":
         base_model = model_class(random_state=42)
     elif best_price_algo == "KNeighbors":
-        base_model = model_class(n_jobs=-1)
+        base_model = model_class(n_jobs=1)
     else:
         base_model = model_class(random_state=42) if 'random_state' in model_class().get_params() else model_class()
     
@@ -464,7 +464,7 @@ if best_price_algo in param_grids:
         n_iter=20,
         cv=3,
         scoring='neg_mean_absolute_error',
-        n_jobs=-1,
+        n_jobs=1,
         random_state=42,
         verbose=1
     )
