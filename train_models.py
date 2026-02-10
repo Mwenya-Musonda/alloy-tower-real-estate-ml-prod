@@ -18,17 +18,17 @@ Attributes:
     None
 
 Todo:
-    * Implement hyperparameter tuning
     * Add cross-validation
     * Implement time-based validation
 """
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, RandomizedSearchCV
 from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.pipeline import Pipeline
+from scipy.stats import randint, uniform
 from sklearn.ensemble import (
     ExtraTreesRegressor, 
     RandomForestRegressor, 
@@ -224,6 +224,140 @@ print(f"RMSE:      {best_result['RMSE']:.2f} days")
 print(f"R²:        {best_result['R²']:.3f}")
 print("=" * 80)
 
+print("\n" + "=" * 80)
+print("HYPERPARAMETER TUNING")
+print("=" * 80)
+print("\nTuning the best DOM model for optimal performance...")
+
+# Define hyperparameter grids for top algorithms
+param_grids = {
+    "ExtraTrees": {
+        "model__n_estimators": [100, 200, 300],
+        "model__max_depth": [10, 20, 30, None],
+        "model__min_samples_split": [2, 5, 10],
+        "model__min_samples_leaf": [1, 2, 4],
+        "model__max_features": ["sqrt", "log2", None]
+    },
+    "RandomForest": {
+        "model__n_estimators": [100, 200, 300],
+        "model__max_depth": [10, 20, 30, None],
+        "model__min_samples_split": [2, 5, 10],
+        "model__min_samples_leaf": [1, 2, 4],
+        "model__max_features": ["sqrt", "log2", None]
+    },
+    "GradientBoosting": {
+        "model__n_estimators": [100, 200, 300],
+        "model__learning_rate": [0.01, 0.05, 0.1, 0.2],
+        "model__max_depth": [3, 5, 7],
+        "model__min_samples_split": [2, 5, 10],
+        "model__min_samples_leaf": [1, 2, 4],
+        "model__subsample": [0.8, 0.9, 1.0]
+    },
+    "HistGradientBoosting": {
+        "model__max_iter": [100, 200, 300],
+        "model__learning_rate": [0.01, 0.05, 0.1, 0.2],
+        "model__max_depth": [3, 5, 7, 10, None],
+        "model__min_samples_leaf": [10, 20, 30],
+        "model__l2_regularization": [0.0, 0.1, 1.0]
+    },
+    "AdaBoost": {
+        "model__n_estimators": [50, 100, 200],
+        "model__learning_rate": [0.01, 0.1, 0.5, 1.0]
+    },
+    "Ridge": {
+        "model__alpha": [0.1, 1.0, 10.0, 100.0]
+    },
+    "Lasso": {
+        "model__alpha": [0.1, 1.0, 10.0, 100.0]
+    },
+    "ElasticNet": {
+        "model__alpha": [0.1, 1.0, 10.0],
+        "model__l1_ratio": [0.1, 0.5, 0.7, 0.9]
+    },
+    "KNeighbors": {
+        "model__n_neighbors": [3, 5, 7, 10, 15],
+        "model__weights": ["uniform", "distance"],
+        "model__p": [1, 2]
+    }
+}
+
+# Tune the best DOM model
+best_algo = best_result['Algorithm']
+if best_algo in param_grids:
+    print(f"\nTuning {best_algo} for DOM prediction...")
+    
+    # Get model class
+    model_class = type(models_to_test[best_algo])
+    
+    # Create base model
+    if best_algo in ["ExtraTrees", "RandomForest"]:
+        base_model = model_class(random_state=42, n_jobs=-1)
+    elif best_algo == "GradientBoosting":
+        base_model = model_class(random_state=42)
+    elif best_algo == "HistGradientBoosting":
+        base_model = model_class(random_state=42)
+    elif best_algo == "AdaBoost":
+        base_model = model_class(random_state=42)
+    elif best_algo == "KNeighbors":
+        base_model = model_class(n_jobs=-1)
+    else:
+        base_model = model_class(random_state=42) if 'random_state' in model_class().get_params() else model_class()
+    
+    # Create pipeline
+    pipeline = Pipeline(steps=[
+        ("preprocessor", preprocessor),
+        ("model", base_model)
+    ])
+    
+    # Randomized search (faster than grid search)
+    random_search = RandomizedSearchCV(
+        pipeline,
+        param_distributions=param_grids[best_algo],
+        n_iter=20,  # Number of parameter settings sampled
+        cv=3,  # 3-fold cross-validation
+        scoring='neg_mean_absolute_error',
+        n_jobs=-1,
+        random_state=42,
+        verbose=1
+    )
+    
+    print(f"Running randomized search with 20 iterations and 3-fold CV...")
+    random_search.fit(X_train, y_dom_train)
+    
+    # Get tuned model
+    tuned_dom_model = random_search.best_estimator_
+    
+    # Evaluate on test set
+    tuned_pred = tuned_dom_model.predict(X_test)
+    tuned_mae = mean_absolute_error(y_dom_test, tuned_pred)
+    tuned_rmse = np.sqrt(mean_squared_error(y_dom_test, tuned_pred))
+    tuned_r2 = r2_score(y_dom_test, tuned_pred)
+    
+    print("\n" + "=" * 80)
+    print("TUNED DOM MODEL RESULTS")
+    print("=" * 80)
+    print(f"Algorithm:     {best_algo}")
+    print(f"\nBest parameters:")
+    for param, value in random_search.best_params_.items():
+        print(f"  {param}: {value}")
+    print(f"\nBefore tuning:")
+    print(f"  MAE:  {best_result['MAE']:.2f} days")
+    print(f"  RMSE: {best_result['RMSE']:.2f} days")
+    print(f"  R²:   {best_result['R²']:.3f}")
+    print(f"\nAfter tuning:")
+    print(f"  MAE:  {tuned_mae:.2f} days")
+    print(f"  RMSE: {tuned_rmse:.2f} days")
+    print(f"  R²:   {tuned_r2:.3f}")
+    
+    improvement = ((best_result['MAE'] - tuned_mae) / best_result['MAE']) * 100
+    print(f"\nImprovement: {improvement:+.2f}%")
+    print("=" * 80)
+    
+    # Use tuned model
+    dom_model = tuned_dom_model
+else:
+    print(f"\nNo hyperparameter grid defined for {best_algo}, using default model.")
+
 # Train PRICE model (using top 3 algorithms from DOM testing)
 print("\n" + "=" * 80)
 print("TRAINING PRICE MODEL")
@@ -291,7 +425,101 @@ print(f"RMSE:      ${best_price_result['RMSE']:,.0f}")
 print(f"R²:        {best_price_result['R²']:.3f}")
 print("=" * 80)
 
+# Tune the best PRICE model
+print("\n" + "=" * 80)
+print("HYPERPARAMETER TUNING - PRICE MODEL")
+print("=" * 80)
+
+best_price_algo = best_price_result['Algorithm']
+if best_price_algo in param_grids:
+    print(f"\nTuning {best_price_algo} for price prediction...")
+    
+    # Get model class
+    model_class = type(models_to_test[best_price_algo])
+    
+    # Create base model
+    if best_price_algo in ["ExtraTrees", "RandomForest"]:
+        base_model = model_class(random_state=42, n_jobs=-1)
+    elif best_price_algo == "GradientBoosting":
+        base_model = model_class(random_state=42)
+    elif best_price_algo == "HistGradientBoosting":
+        base_model = model_class(random_state=42)
+    elif best_price_algo == "AdaBoost":
+        base_model = model_class(random_state=42)
+    elif best_price_algo == "KNeighbors":
+        base_model = model_class(n_jobs=-1)
+    else:
+        base_model = model_class(random_state=42) if 'random_state' in model_class().get_params() else model_class()
+    
+    # Create pipeline
+    pipeline = Pipeline(steps=[
+        ("preprocessor", preprocessor),
+        ("model", base_model)
+    ])
+    
+    # Randomized search
+    random_search = RandomizedSearchCV(
+        pipeline,
+        param_distributions=param_grids[best_price_algo],
+        n_iter=20,
+        cv=3,
+        scoring='neg_mean_absolute_error',
+        n_jobs=-1,
+        random_state=42,
+        verbose=1
+    )
+    
+    print(f"Running randomized search with 20 iterations and 3-fold CV...")
+    random_search.fit(X_train, y_price_train)
+    
+    # Get tuned model
+    tuned_price_model = random_search.best_estimator_
+    
+    # Evaluate on test set
+    tuned_pred = tuned_price_model.predict(X_test)
+    tuned_mae = mean_absolute_error(y_price_test, tuned_pred)
+    tuned_rmse = np.sqrt(mean_squared_error(y_price_test, tuned_pred))
+    tuned_r2 = r2_score(y_price_test, tuned_pred)
+    
+    print("\n" + "=" * 80)
+    print("TUNED PRICE MODEL RESULTS")
+    print("=" * 80)
+    print(f"Algorithm:     {best_price_algo}")
+    print(f"\nBest parameters:")
+    for param, value in random_search.best_params_.items():
+        print(f"  {param}: {value}")
+    print(f"\nBefore tuning:")
+    print(f"  MAE:  ${best_price_result['MAE']:,.0f}")
+    print(f"  RMSE: ${best_price_result['RMSE']:,.0f}")
+    print(f"  R²:   {best_price_result['R²']:.3f}")
+    print(f"\nAfter tuning:")
+    print(f"  MAE:  ${tuned_mae:,.0f}")
+    print(f"  RMSE: ${tuned_rmse:,.0f}")
+    print(f"  R²:   {tuned_r2:.3f}")
+    
+    improvement = ((best_price_result['MAE'] - tuned_mae) / best_price_result['MAE']) * 100
+    print(f"\nImprovement: {improvement:+.2f}%")
+    print("=" * 80)
+    
+    # Use tuned model
+    price_model = tuned_price_model
+else:
+    print(f"\nNo hyperparameter grid defined for {best_price_algo}, using default model.")
+
 # Save models
+print("\n" + "=" * 80)
+print("FINAL MODEL SUMMARY")
+print("=" * 80)
+print("\nDays on Market (DOM) Model:")
+print(f"  Algorithm: {best_result['Algorithm']}")
+print(f"  MAE:       {mean_absolute_error(y_dom_test, dom_model.predict(X_test)):.2f} days")
+print(f"  R²:        {r2_score(y_dom_test, dom_model.predict(X_test)):.3f}")
+
+print("\nPrice Model:")
+print(f"  Algorithm: {best_price_result['Algorithm']}")
+print(f"  MAE:       ${mean_absolute_error(y_price_test, price_model.predict(X_test)):,.0f}")
+print(f"  R²:        {r2_score(y_price_test, price_model.predict(X_test)):.3f}")
+
 print("\n" + "=" * 80)
 print("SAVING MODELS")
 print("=" * 80)
@@ -305,18 +533,6 @@ print("\nSaved:")
 print("  - models/dom_model.joblib")
 print("  - models/price_model.joblib")
 print("  - models/feature_columns.joblib")
-
-print("\n" + "=" * 80)
-print("RECOMMENDATIONS FOR HYPERPARAMETER TUNING")
-print("=" * 80)
-print("\nBased on the results, here are the recommended algorithms to tune:\n")
-print("For DOM (Days on Market):")
-for i, row in results_df.head(3).iterrows():
-    print(f"  {i+1}. {row['Algorithm']:<20} (MAE: {row['MAE']:.2f}, R²: {row['R²']:.3f})")
-
-print("\nFor PRICE:")
-for i, row in price_results_df.head(3).iterrows():
-    print(f"  {i+1}. {row['Algorithm']:<20} (MAE: ${row['MAE']:,.0f}, R²: {row['R²']:.3f})")
 
 print("\n" + "=" * 80)
 print(f"Completed at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
